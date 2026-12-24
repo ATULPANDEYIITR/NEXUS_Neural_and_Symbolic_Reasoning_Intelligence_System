@@ -6,12 +6,13 @@ Last updated: 2026-12-24
 
 - Repository: ATULPANDEYIITR/NEXUS_Neural_and_Symbolic_Reasoning_Intelligence_System
 - Default branch: main
+- Current implementation commit before this progress update: 0b336df06d5ba522552cba1d5d429b1434681237
 - Starting commit: 3b0cc0885221f2e588e97d907a75699a709db5b1
-- Backup branch: backup-before-agent, created at the starting commit.
+- Backup branch: backup-before-agent, created at the exact starting commit.
 - Repository visibility and license settings were not changed.
-- The connected GitHub account reported admin, maintain and push permissions.
-- The GitHub connector does not expose tag creation. The backup branch is preserved, but the requested backup tag is not created.
-- GitHub branch protection could not be inspected because the integration returned 403 for that endpoint. No branch rulesets were returned.
+- Connected GitHub account reported admin, maintain and push permissions.
+- The GitHub connector does not expose a tag-creation operation. The backup branch is preserved, but the requested backup tag and release tag are not created.
+- Branch-protection inspection returned 403 from the GitHub integration. No repository rulesets were returned.
 
 ## Baseline
 
@@ -21,15 +22,16 @@ The repository was a six-file starter project. README contained only a title. Py
 
 - [x] Python package with validated immutable facts, patterns, rules and knowledge-base models.
 - [x] Confidence-aware symbolic forward chaining, deterministic queries, statistics and proof-tree explanations.
-- [x] CLI commands for demo, validation, inference, explanation and statistics; JSON output where applicable.
+- [x] CLI commands for demo, validation, inference, explanation and statistics, with JSON output where applicable.
 - [x] C++17 reference reasoning engine and command-line demonstration.
 - [x] JSON Schema and synthetic sample knowledge base.
 - [x] Python unit/CLI tests and C++ CTest suite.
 - [x] CMake configuration, Makefile, Dockerfile, .env.example and .gitignore.
 - [x] GitHub Actions workflow with read-only repository permissions.
-- [x] README, changelog, plan, security policy, contributing guide and focused documentation.
+- [x] README, changelog, plan, security policy, contributing guide and architecture/configuration/troubleshooting documentation.
+- [x] Changes pushed directly to main as three logical fast-forward commits.
 
-## Verification performed in the available local environment
+## Local verification performed
 
 - [x] Python compileall.
 - [x] 28 Python unit and CLI tests.
@@ -39,7 +41,7 @@ The repository was a six-file starter project. README contained only a title. Py
 - [x] CMake build and CTest under Clang 17.
 - [x] Native C++ version and help commands.
 - [x] Built a wheel without runtime dependencies and smoke-tested an isolated installation.
-- [x] Parsed the CI YAML locally.
+- [x] Parsed CI YAML locally.
 - [x] Checked for common API-token patterns; no matching credentials were found.
 - [x] Checked diffs for whitespace errors and scanned tracked source for TODO/FIXME/XXX markers.
 
@@ -47,21 +49,21 @@ The repository was a six-file starter project. README contained only a title. Py
 
 - e8caa8e: feat: implement explainable hybrid reasoning engine
 - d68cbed: test: add native reasoning engine and CI pipeline
+- 0b336df: docs: complete project operations and architecture guides
 
 ## Pending and blocked
 
-- [ ] Check GitHub Actions status for the latest commit and repair any genuine failures.
-- [ ] Update this ledger with the final CI result.
-- [ ] Fresh clone verification could not be performed because the execution container could not resolve github.com; the connector was used for remote repository writes.
-- [ ] Docker build could not be run because Docker is not installed in the execution container.
+- [ ] GitHub Actions runs for the test/CI commit and documentation commit were created, but both remained queued at the last status check. No remote CI pass is claimed.
+- [ ] Fresh network clone verification could not be performed because the execution container could not resolve github.com; the GitHub connector was used for remote reads and writes.
+- [ ] Docker image build could not be run because Docker is not installed in the execution container. The Dockerfile was reviewed and the local CLI/test flows were executed.
 - [ ] No hosted deployment was created. NEXUS is a local CLI, not an HTTP application; no deployment service or credentials are present.
 - [ ] Create backup and release tags when a tag-capable GitHub operation is available.
-- [ ] Reconcile the final completion checklist with remote CI and clean-environment limitations.
+- [ ] Reconcile the final Definition of Done after CI and clean-environment checks become available.
 
 ## Engineering decisions
 
 - Python standard library only; no runtime dependencies or external API calls.
-- Score formula: minimum premise score multiplied by rule weight.
+- Rule score = minimum premise score multiplied by rule weight.
 - Duplicate facts retain the strongest score.
 - Python inference is bounded by 64 default rounds, 100,000 matching operations and 50,000 derivation matches.
 - C++ inference is bounded by 256 maximum rounds and 100,000 matching operations.
