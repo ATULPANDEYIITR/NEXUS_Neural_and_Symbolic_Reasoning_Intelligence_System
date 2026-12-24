@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "name": "NEXUS research capability demonstration",
+  "description": "Synthetic facts for a multi-step neuro-symbolic inference demonstration.",
+  "facts": [
+    {"subject": "researcher_01", "predicate": "has_skill", "object": "python", "confidence": 0.96, "source": "synthetic_profile"},
+    {"subject": "researcher_01", "predicate": "has_skill", "object": "knowledge_graphs", "confidence": 0.91, "source": "synthetic_profile"},
+    {"subject": "researcher_01", "predicate": "completed_project", "object": "reasoning_prototype", "confidence": 0.94, "source": "synthetic_record"},
+    {"subject": "researcher_01", "predicate": "research_interest", "object": "explainable_ai", "confidence": 0.93, "source": "synthetic_profile"}
+  ],
+  "rules": [
+    {"id": "R-001", "description": "Skill conjunction supports symbolic reasoning capability.", "conditions": [{"subject": "?person", "predicate": "has_skill", "object": "python"}, {"subject": "?person", "predicate": "has_skill", "object": "knowledge_graphs"}], "conclusion": {"subject": "?person", "predicate": "capable_of", "object": "symbolic_reasoning"}, "weight": 0.98},
+    {"id": "R-002", "description": "Capability and project history support applied-system experience.", "conditions": [{"subject": "?person", "predicate": "capable_of", "object": "symbolic_reasoning"}, {"subject": "?person", "predicate": "completed_project", "object": "reasoning_prototype"}], "conclusion": {"subject": "?person", "predicate": "has_experience", "object": "hybrid_reasoning_systems"}, "weight": 0.95},
+    {"id": "R-003", "description": "Applied experience and explainable-AI interest support a research-track match.", "conditions": [{"subject": "?person", "predicate": "has_experience", "object": "hybrid_reasoning_systems"}, {"subject": "?person", "predicate": "research_interest", "object": "explainable_ai"}], "conclusion": {"subject": "?person", "predicate": "matches_track", "object": "explainable_neuro_symbolic_ai"}, "weight": 0.92}
+  ]
+}

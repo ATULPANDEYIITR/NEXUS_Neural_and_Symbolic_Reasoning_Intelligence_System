@@ -1,0 +1,89 @@
+import unittest
+
+from nexus import KnowledgeBase, ReasoningEngine
+from nexus.storage import load_knowledge_base
+
+
+class ReasoningEngineTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.kb = load_knowledge_base()
+
+    def test_three_step_forward_chaining(self):
+        results = ReasoningEngine(self.kb).query(predicate="matches_track")
+        self.assertEqual(len(results), 1)
+        self.assertAlmostEqual(results[0].fact.confidence, 0.7794332, places=7)
+        self.assertEqual(results[0].proof.rule_id, "R-003")
+
+    def test_partial_query(self):
+        results = ReasoningEngine(self.kb).query(subject="researcher_01", predicate="has_skill")
+        self.assertEqual({item.fact.object for item in results}, {"python", "knowledge_graphs"})
+
+    def test_explanation_preserves_proof_chain(self):
+        tree = ReasoningEngine(self.kb).explain(("researcher_01", "matches_track", "explainable_neuro_symbolic_ai"))
+        self.assertEqual(tree["evidence"]["rule_id"], "R-003")
+        self.assertEqual(tree["evidence"]["premises"][0]["evidence"]["rule_id"], "R-002")
+
+    def test_input_and_missing_explanations(self):
+        engine = ReasoningEngine(self.kb)
+        self.assertEqual(engine.explain(("researcher_01", "has_skill", "python"))["evidence"]["type"], "input")
+        self.assertIsNone(engine.explain(("nobody", "knows", "nobody")))
+
+    def test_statistics(self):
+        stats = ReasoningEngine(self.kb).statistics()
+        self.assertEqual((stats["input_facts"], stats["rules"], stats["derived_facts"], stats["unique_facts"]), (4, 3, 3, 7))
+
+    def test_duplicate_fact_keeps_highest_score(self):
+        kb = KnowledgeBase.from_dict({"facts": [
+            {"subject": "a", "predicate": "p", "object": "b", "confidence": 0.4},
+            {"subject": "a", "predicate": "p", "object": "b", "confidence": 0.8}
+        ], "rules": []})
+        self.assertEqual(ReasoningEngine(kb).query()[0].fact.confidence, 0.8)
+
+    def test_cycles_do_not_inflate_confidence(self):
+        kb = KnowledgeBase.from_dict({
+            "facts": [{"subject": "a", "predicate": "p", "object": "b", "confidence": 0.7}],
+            "rules": [
+                {"id": "R1", "conditions": [{"subject": "?x", "predicate": "p", "object": "b"}], "conclusion": {"subject": "?x", "predicate": "q", "object": "b"}, "weight": 0.9},
+                {"id": "R2", "conditions": [{"subject": "?x", "predicate": "q", "object": "b"}], "conclusion": {"subject": "?x", "predicate": "p", "object": "b"}, "weight": 0.9}
+            ]
+        })
+        scores = {item.fact.predicate: item.fact.confidence for item in ReasoningEngine(kb).query()}
+        self.assertAlmostEqual(scores["p"], 0.7)
+        self.assertAlmostEqual(scores["q"], 0.63)
+
+    def test_non_convergent_round_limit_is_reported(self):
+        kb = KnowledgeBase.from_dict({
+            "facts": [
+                {"subject": "a", "predicate": "p", "object": "1"},
+                {"subject": "a", "predicate": "q", "object": "2"}
+            ],
+            "rules": [
+                {"id": "R1", "conditions": [{"subject": "?x", "predicate": "p", "object": "1"}], "conclusion": {"subject": "?x", "predicate": "r", "object": "3"}},
+                {"id": "R2", "conditions": [{"subject": "?x", "predicate": "r", "object": "3"}], "conclusion": {"subject": "?x", "predicate": "q", "object": "2"}}
+            ]
+        })
+        with self.assertRaisesRegex(RuntimeError, "fixed point"):
+            ReasoningEngine(kb, max_rounds=1).run()
+
+    def test_query_rejects_invalid_confidence(self):
+        for value in (True, float("nan"), -0.1, 1.1):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    ReasoningEngine(self.kb).query(min_confidence=value)
+
+    def test_broad_join_hits_safety_ceiling(self):
+        facts = [{"subject": f"e{i}", "predicate": "related", "object": f"o{i}"} for i in range(400)]
+        kb = KnowledgeBase.from_dict({
+            "facts": facts,
+            "rules": [{"id": "R", "conditions": [
+                {"subject": "?x", "predicate": "related", "object": "?a"},
+                {"subject": "?x", "predicate": "related", "object": "?b"}
+            ], "conclusion": {"subject": "?x", "predicate": "paired_with", "object": "?a"}}]
+        })
+        with self.assertRaisesRegex(RuntimeError, "match operations"):
+            ReasoningEngine(kb).run()
+
+
+if __name__ == "__main__":
+    unittest.main()
