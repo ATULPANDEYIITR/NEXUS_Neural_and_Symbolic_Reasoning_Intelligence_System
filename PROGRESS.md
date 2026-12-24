@@ -51,7 +51,7 @@ Last updated: 2026-12-24
 ## Advanced release commits
 
 - 4d12ddc: add goal-directed and optimized reasoning
-- Documentation and progress updates are being committed separately.
+- 70d4329: document advanced reasoning workflows and update the progress ledger.
 
 ## Pending and limitations
 
