@@ -39,3 +39,17 @@
 ## Inference score
 
 For a matched rule, the derived score is the minimum premise score multiplied by the rule weight. Both input scores and rule weights are constrained to [0, 1]. When multiple derivations yield the same triple, the strongest known score is retained. If a resource limit is reached or a fixed point is not reached, inference fails explicitly instead of returning a partial result.
+
+
+## Advanced 1.1.0 definition of done
+
+- [x] Add goal-directed backward chaining for fully specified fact goals.
+- [x] Freshen rule variables during proof search and detect recursive goal cycles.
+- [x] Bound proof depth and operation count; return the strongest proof with a nested explanation.
+- [x] Replace full fact scans during forward rule matching with subject/predicate/object and bound-variable indexes.
+- [x] Report forward inference rounds, rule matches and candidate match operations.
+- [x] Analyze predicate reachability, unreachable rules, missing prerequisites and recursive dependency components.
+- [x] Expose `prove` and `analyze` in the CLI and public Python API.
+- [x] Add tests for recursive rules, unknown goals, proof budgets, join selectivity, Cartesian joins and dependency analysis.
+- [x] Update package, CMake and native CLI version metadata to 1.1.0.
+- [x] Verify the local Python suite, GCC and Clang native suites, CLI acceptance paths and isolated wheel installation.

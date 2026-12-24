@@ -2,6 +2,21 @@
 
 All notable project changes are documented here.
 
+## [1.1.0] - 2026-12-24
+
+### Added
+
+- Goal-directed backward chaining for exact fact goals, including proof trees, rule-variable freshening and recursive-goal protection.
+- Indexed forward joins that reduce candidate scans using subject, predicate, object and bound-variable indexes.
+- Static rule-base diagnostics for reachability, unreachable rules, missing prerequisites and recursive predicate components.
+- CLI commands `prove` and `analyze`, public Python API exports and inference execution metrics.
+- Regression tests for backward proofs, recursive reasoning, proof budgets, join performance and static analysis.
+
+### Changed
+
+- Advanced package and native executable version metadata to 1.1.0.
+- Extended statistics with round counts, rule matches and match-operation counts.
+
 ## [1.0.0] - 2026-12-24
 
 ### Added

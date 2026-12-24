@@ -13,6 +13,10 @@ NEXUS is an explainable hybrid reasoning toolkit. It combines confidence-weighte
 - Explainability: every derived fact retains its rule, premises, score and a nested proof tree.
 - Querying: filter by subject, predicate, object and minimum confidence.
 - Interoperability: JSON input and output, JSON Schema, Python API and C++17 reference implementation.
+- Goal-directed backward reasoning: prove one exact fact without materializing the complete forward closure.
+- Indexed forward joins: use subject, predicate, object and bound-variable indexes to reduce candidate scans.
+- Knowledge-base diagnostics: identify unreachable rules, missing predicate prerequisites and recursive predicate components.
+- Operational metrics: inspect inference rounds, rule matches and join candidate scans.
 - Operational simplicity: standard-library Python runtime, no API key, database, telemetry or paid service.
 
 ## Requirements and quick start
@@ -55,9 +59,19 @@ Return machine-readable output:
     python -m nexus infer --predicate has_experience --json
     python -m nexus stats --json
 
-Explain one conclusion:
+Explain one conclusion from the forward closure:
 
     python -m nexus explain --subject researcher_01 --predicate matches_track --object explainable_neuro_symbolic_ai
+
+Prove one exact conclusion using goal-directed backward chaining:
+
+    python -m nexus prove --subject researcher_01 --predicate matches_track --object explainable_neuro_symbolic_ai
+    python -m nexus prove --subject researcher_01 --predicate matches_track --object explainable_neuro_symbolic_ai --max-depth 48
+
+Analyze rule reachability and recursion:
+
+    python -m nexus analyze
+    python -m nexus analyze --json
 
 Show help and version:
 
@@ -119,7 +133,9 @@ For a matched rule:
 
 When multiple derivations support the same triple, NEXUS keeps the strongest known score. Inference is deterministic for a fixed knowledge base and rule order. This conservative aggregation avoids inflating scores through repeated rule application. It is not Bayesian inference, a neural-network forward pass or a calibrated probability estimate.
 
-Python inference defaults to 64 rounds and accepts max_rounds from 1 to 256 through the API. The JSON loader accepts files up to 5 MiB, with at most 10,000 facts and 2,000 rules. Each rule can contain at most 16 conditions. A 100,000 match-operation ceiling protects both engines from unexpectedly broad joins. Python also caps derivations at 50,000 per run. Exceeding a safety bound returns an error, never a silently partial closure.
+Python forward inference defaults to 64 rounds and accepts max_rounds from 1 to 256 through the API. It builds subject, predicate and object indexes and uses the smallest available candidate set for each rule condition. Query statistics report inference rounds, rule matches and match operations. The JSON loader accepts files up to 5 MiB, with at most 10,000 facts and 2,000 rules. Each rule can contain at most 16 conditions. A 100,000 match-operation ceiling and 50,000 derivation-match ceiling protect forward inference from unexpectedly broad joins.
+
+Backward proof search is exposed by the BackwardReasoner API and the prove command. It evaluates a fully specified triple goal, freshens rule variables per invocation, searches premises recursively, and returns the strongest proof found. Its default maximum depth is 32 (API and CLI bound: 1–256) and its default operation budget is 100,000 (API bound: 1–1,000,000). Active-goal cycle detection and explicit limits prevent unbounded proof search. Neither search mode returns a silently partial closure or proof after a safety limit is exceeded.
 
 ## Python API
 
@@ -197,4 +213,4 @@ See docs/troubleshooting.md for common installation, input-validation, inference
 
 ## Project status
 
-Version 1.0.0 establishes a local, deterministic reasoning baseline with auditable rule traces. It does not include a trained neural model, distributed execution, a database-backed graph store, browser interface or externally hosted deployment. These capabilities require an explicit design, data-governance model and evaluation plan before implementation.
+Version 1.1.0 adds goal-directed backward proofs, indexed forward joins, static rule-base analysis and inference telemetry while preserving the deterministic, auditable core. The evidence layer remains a transparent heuristic, not a trained neural model. Distributed execution, persistent graph storage, a browser interface and hosted deployment remain outside this local CLI release and require an explicit architecture, data-governance model and evaluation plan before implementation.
