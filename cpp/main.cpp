@@ -7,7 +7,7 @@
 
 namespace {
 void print_help() {
-    std::cout << "NEXUS C++17 reference reasoner 1.0.0\n"
+    std::cout << "NEXUS C++17 reference reasoner 1.1.0\n"
               << "Usage: nexus_cpp [--help] [--version]\n";
 }
 
@@ -43,7 +43,7 @@ int main(int argc, char* argv[]) {
     if (argc > 1) {
         const std::string command(argv[1]);
         if (command == "--help" || command == "-h") { print_help(); return 0; }
-        if (command == "--version") { std::cout << "NEXUS C++17 1.0.0\n"; return 0; }
+        if (command == "--version") { std::cout << "NEXUS C++17 1.1.0\n"; return 0; }
         std::cerr << "Unknown option: " << command << " (use --help)\n";
         return 2;
     }

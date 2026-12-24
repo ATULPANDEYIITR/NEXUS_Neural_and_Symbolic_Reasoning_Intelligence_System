@@ -43,6 +43,8 @@ class ReasoningEngine:
         self._states: dict[tuple[str, str, str], FactState] = {}
         self._completed = False
         self._match_operations = 0
+        self._rule_matches = 0
+        self._rounds = 0
         for fact in knowledge_base.facts:
             current = self._states.get(fact.key)
             if current is None or fact.confidence > current.fact.confidence:
@@ -62,14 +64,29 @@ class ReasoningEngine:
         return candidate
 
     def _match_rule(self, rule: Rule) -> Iterator[tuple[dict[str, str], tuple[FactState, ...]]]:
+        """Join rule conditions through constant/bound-variable indexes."""
         available = tuple(sorted(self._states.values(), key=lambda state: state.fact.key))
+        indexes: tuple[dict[str, tuple[FactState, ...]], ...] = tuple(
+            self._build_index(available, position) for position in range(3)
+        )
 
         def visit(index: int, bindings: dict[str, str], premises: tuple[FactState, ...]):
             if index == len(rule.conditions):
                 yield bindings, premises
                 return
             pattern = rule.conditions[index]
-            for state in available:
+            constraints: list[tuple[int, str]] = []
+            for position, value in enumerate(pattern.values()):
+                if value.startswith("?"):
+                    if value in bindings:
+                        constraints.append((position, bindings[value]))
+                else:
+                    constraints.append((position, value))
+            pools = [indexes[position].get(value, ()) for position, value in constraints]
+            if any(not pool for pool in pools):
+                return
+            candidates = min(pools, key=len) if pools else available
+            for state in candidates:
                 self._match_operations += 1
                 if self._match_operations > 100_000:
                     raise RuntimeError("Inference safety limit reached (100,000 match operations)")
@@ -80,6 +97,13 @@ class ReasoningEngine:
         yield from visit(0, {}, ())
 
     @staticmethod
+    def _build_index(states: tuple[FactState, ...], position: int) -> dict[str, tuple[FactState, ...]]:
+        mutable: dict[str, list[FactState]] = {}
+        for state in states:
+            mutable.setdefault(state.fact.key[position], []).append(state)
+        return {value: tuple(items) for value, items in mutable.items()}
+
+    @staticmethod
     def _resolve(pattern: Pattern, bindings: dict[str, str]) -> tuple[str, str, str]:
         return tuple(bindings[value] if value.startswith("?") else value for value in pattern.values())  # type: ignore[return-value]
 
@@ -88,13 +112,17 @@ class ReasoningEngine:
         if self._completed:
             return self.states
         self._match_operations = 0
+        self._rule_matches = 0
+        self._rounds = 0
         seen: set[tuple[str, tuple[tuple[str, str, str], ...], tuple[float, ...]]] = set()
         derivation_count = 0
-        for _round in range(self.max_rounds):
+        for round_number in range(1, self.max_rounds + 1):
+            self._rounds = round_number
             changed = False
             for rule in self.knowledge_base.rules:
                 for bindings, premises in self._match_rule(rule):
                     derivation_count += 1
+                    self._rule_matches = derivation_count
                     if derivation_count > 50_000:
                         raise RuntimeError("Inference safety limit reached (50,000 rule matches)")
                     premise_keys = tuple(state.fact.key for state in premises)
@@ -195,4 +223,7 @@ class ReasoningEngine:
             "rules": len(self.knowledge_base.rules),
             "unique_facts": len(self._states),
             "derived_facts": sum(state.is_derived for state in self._states.values()),
+            "inference_rounds": self._rounds,
+            "rule_matches": self._rule_matches,
+            "match_operations": self._match_operations,
         }

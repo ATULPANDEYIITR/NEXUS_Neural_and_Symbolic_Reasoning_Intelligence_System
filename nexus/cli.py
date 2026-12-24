@@ -8,12 +8,14 @@ from pathlib import Path
 import sys
 from typing import Sequence
 
+from .analyzer import analyze_knowledge_base
+from .backward import BackwardReasoner
 from .engine import ReasoningEngine
 from .models import NEXUSError
 from .storage import dumps_json, load_knowledge_base
 
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 
 class Console:
@@ -71,6 +73,17 @@ def build_parser() -> argparse.ArgumentParser:
     explain.add_argument("--predicate", required=True)
     explain.add_argument("--object", required=True)
 
+    prove = subparsers.add_parser("prove", help="Prove one exact fact using goal-directed backward chaining")
+    _add_data_argument(prove)
+    prove.add_argument("--subject", required=True)
+    prove.add_argument("--predicate", required=True)
+    prove.add_argument("--object", required=True)
+    prove.add_argument("--max-depth", type=int, default=32)
+
+    analyze = subparsers.add_parser("analyze", help="Analyze predicate dependencies, reachability and recursion")
+    _add_data_argument(analyze)
+    analyze.add_argument("--json", action="store_true", help="Print machine-readable JSON")
+
     stats = subparsers.add_parser("stats", help="Show knowledge-base and inference statistics")
     _add_data_argument(stats)
     stats.add_argument("--json", action="store_true", help="Print machine-readable JSON")
@@ -93,6 +106,33 @@ def run(args: argparse.Namespace) -> int:
 
     if args.command == "validate":
         console.success(f"{kb.name}: {len(kb.facts)} facts and {len(kb.rules)} rules are valid")
+        return 0
+
+    if args.command == "analyze":
+        result = analyze_knowledge_base(kb)
+        if args.json:
+            print(dumps_json(result))
+        else:
+            console.heading(f"Rule analysis // {kb.name}")
+            for key, value in result["summary"].items():
+                print(f"  {key.replace('_', ' ').title():<24} {value}")
+            if result["unreachable_rules"]:
+                print("\\nUnreachable rules:")
+                for rule_id in result["unreachable_rules"]:
+                    print(f"  {rule_id}: missing {', '.join(result['unreachable_rule_requirements'][rule_id])}")
+            if result["recursive_components"]:
+                print("\\nRecursive predicate components:")
+                for component in result["recursive_components"]:
+                    print("  " + " -> ".join(component))
+        return 0
+
+    if args.command == "prove":
+        solver = BackwardReasoner(kb, max_depth=args.max_depth)
+        proof = solver.prove((args.subject, args.predicate, args.object))
+        if proof is None:
+            print("No proof was found within the configured search bounds.", file=sys.stderr)
+            return 2
+        print(dumps_json(proof))
         return 0
 
     if args.command == "stats":

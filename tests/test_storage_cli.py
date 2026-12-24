@@ -55,6 +55,19 @@ class StorageAndCliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("valid", result.stdout)
 
+    def test_goal_directed_prove_command(self):
+        result = self.run_cli("prove", "--subject", "researcher_01", "--predicate", "matches_track", "--object", "explainable_neuro_symbolic_ai")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["search"]["mode"], "backward-chaining")
+        self.assertEqual(payload["evidence"]["rule_id"], "R-003")
+
+    def test_analyze_command_json(self):
+        result = self.run_cli("analyze", "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["summary"]["unreachable_rules"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

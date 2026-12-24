@@ -83,17 +83,47 @@ class ReasoningEngineTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     ReasoningEngine(self.kb).query(min_confidence=value)
 
-    def test_broad_join_hits_safety_ceiling(self):
-        facts = [{"subject": f"e{i}", "predicate": "related", "object": f"o{i}"} for i in range(400)]
+    def test_indexed_join_reduces_candidate_scans(self):
+        facts = [
+            {"subject": f"entity_{index}", "predicate": "related_to",
+             "object": f"object_{index}", "confidence": 0.8}
+            for index in range(400)
+        ]
         kb = KnowledgeBase.from_dict({
             "facts": facts,
-            "rules": [{"id": "R", "conditions": [
-                {"subject": "?x", "predicate": "related", "object": "?a"},
-                {"subject": "?x", "predicate": "related", "object": "?b"}
-            ], "conclusion": {"subject": "?x", "predicate": "paired_with", "object": "?a"}}]
+            "rules": [{
+                "id": "R-indexed",
+                "conditions": [
+                    {"subject": "?entity", "predicate": "related_to", "object": "?left"},
+                    {"subject": "?entity", "predicate": "related_to", "object": "?right"},
+                ],
+                "conclusion": {"subject": "?entity", "predicate": "has_pair", "object": "?left"},
+            }],
         })
-        with self.assertRaisesRegex(RuntimeError, "match operations"):
+        engine = ReasoningEngine(kb)
+        self.assertEqual(len(engine.query(predicate="has_pair")), 400)
+        self.assertLess(engine.statistics()["match_operations"], 10_000)
+
+    def test_unbounded_cartesian_join_hits_operation_ceiling(self):
+        facts = [
+            {"subject": f"entity_{index}", "predicate": "related_to",
+             "object": f"object_{index}", "confidence": 0.8}
+            for index in range(400)
+        ]
+        kb = KnowledgeBase.from_dict({
+            "facts": facts,
+            "rules": [{
+                "id": "R-cartesian",
+                "conditions": [
+                    {"subject": "?left_subject", "predicate": "?left_predicate", "object": "?left_object"},
+                    {"subject": "?right_subject", "predicate": "?right_predicate", "object": "?right_object"},
+                ],
+                "conclusion": {"subject": "?left_subject", "predicate": "paired_with", "object": "?right_subject"},
+            }],
+        })
+        with self.assertRaisesRegex(RuntimeError, "safety limit|rule matches"):
             ReasoningEngine(kb).run()
+
 
 
 if __name__ == "__main__":

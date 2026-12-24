@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nexus-neuro-symbolic-reasoner"
-version = "1.0.0"
+version = "1.1.0"
 description = "Explainable confidence-aware symbolic reasoning with a neural-inspired evidence scoring layer"
 readme = "README.md"
 requires-python = ">=3.10"
