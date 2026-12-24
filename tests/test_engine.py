@@ -24,10 +24,13 @@ class ReasoningEngineTests(unittest.TestCase):
         self.assertEqual(tree["evidence"]["rule_id"], "R-003")
         self.assertEqual(tree["evidence"]["premises"][0]["evidence"]["rule_id"], "R-002")
 
-    def test_input_and_missing_explanations(self):
-        engine = ReasoningEngine(self.kb)
-        self.assertEqual(engine.explain(("researcher_01", "has_skill", "python"))["evidence"]["type"], "input")
-        self.assertIsNone(engine.explain(("nobody", "knows", "nobody")))
+    def test_input_fact_is_explainable(self):
+        tree = ReasoningEngine(self.kb).explain(("researcher_01", "has_skill", "python"))
+        self.assertEqual(tree["evidence"]["type"], "input")
+        self.assertEqual(tree["evidence"]["source"], "synthetic_profile")
+
+    def test_missing_fact_has_no_explanation(self):
+        self.assertIsNone(ReasoningEngine(self.kb).explain(("nobody", "knows", "nobody")))
 
     def test_statistics(self):
         stats = ReasoningEngine(self.kb).statistics()
@@ -52,6 +55,10 @@ class ReasoningEngineTests(unittest.TestCase):
         self.assertAlmostEqual(scores["p"], 0.7)
         self.assertAlmostEqual(scores["q"], 0.63)
 
+    def test_round_limit_is_validated(self):
+        with self.assertRaises(ValueError):
+            ReasoningEngine(self.kb, max_rounds=0)
+
     def test_non_convergent_round_limit_is_reported(self):
         kb = KnowledgeBase.from_dict({
             "facts": [
@@ -65,6 +72,10 @@ class ReasoningEngineTests(unittest.TestCase):
         })
         with self.assertRaisesRegex(RuntimeError, "fixed point"):
             ReasoningEngine(kb, max_rounds=1).run()
+
+    def test_query_filters_minimum_confidence(self):
+        results = ReasoningEngine(self.kb).query(min_confidence=0.95)
+        self.assertTrue(all(item.fact.confidence >= 0.95 for item in results))
 
     def test_query_rejects_invalid_confidence(self):
         for value in (True, float("nan"), -0.1, 1.1):
