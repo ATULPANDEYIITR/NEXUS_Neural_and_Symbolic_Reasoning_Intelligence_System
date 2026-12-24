@@ -1,10 +1,7 @@
-"""
-NEXUS_Neural_and_Symbolic_Reasoning_Intelligence_System
-"""
+"""Backward-compatible CLI launcher. Prefer the nexus module entry point."""
 
-def main():
-    print("Project initialized successfully.")
+from nexus.cli import main
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nexus-neuro-symbolic-reasoner"
+version = "1.0.0"
+description = "Explainable confidence-aware symbolic reasoning with a neural-inspired evidence scoring layer"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Atul Pandey" }]
+keywords = ["neuro-symbolic", "reasoning", "knowledge-graph", "explainable-ai", "inference"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = []
+
+[project.scripts]
+nexus = "nexus.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["nexus*"]
+
+[tool.setuptools.package-data]
+nexus = ["data/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
